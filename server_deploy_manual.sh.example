@@ -1,0 +1,42 @@
+#!/bin/bash
+# Template: copy to server_deploy_manual.sh and fill in your credentials
+# Run this script ON THE REMOTE SERVER
+# Usage: bash server_deploy_manual.sh
+
+echo "=== vHeat-BraTS Server Deployment ==="
+
+echo ""
+echo "1/5: Clone repository..."
+rm -rf /mnt/toshiba_usb/vHeat-BraTS
+git clone https://github.com/lxy3837/vHeat-BraTS.git /mnt/toshiba_usb/vHeat-BraTS
+
+echo ""
+echo "2/5: Set up Kaggle credentials..."
+mkdir -p /home/YOUR_USER/.kaggle
+# Replace with your own Kaggle API credentials from https://www.kaggle.com/settings/account
+echo '{"username":"YOUR_KAGGLE_USERNAME","key":"YOUR_KAGGLE_KEY"}' > /home/YOUR_USER/.kaggle/kaggle.json
+chmod 600 /home/YOUR_USER/.kaggle/kaggle.json
+
+echo ""
+echo "3/5: Install dependencies..."
+source /home/YOUR_USER/miniconda3/etc/profile.d/conda.sh
+conda activate vheat
+pip install kaggle openmim -q
+mim install mmengine mmcv==2.0.0 mmsegmentation==1.1.0 -q
+
+echo ""
+echo "4/5: Download BraTS dataset..."
+mkdir -p /mnt/toshiba_usb/vHeat-BraTS/segmentation/data/brats
+cd /mnt/toshiba_usb/vHeat-BraTS/segmentation/data/brats
+kaggle datasets download -d dschettler8845/brats-2021-task1
+unzip brats-2021-task1.zip
+rm brats-2021-task1.zip
+
+echo ""
+echo "5/5: Convert 3D NIfTI to 2D RGB slices..."
+cd /mnt/toshiba_usb/vHeat-BraTS
+python convert_brats.py
+
+echo ""
+echo "=== Deployment complete! ==="
+echo "To start training: cd /mnt/toshiba_usb/vHeat-BraTS/segmentation && bash train_brats.sh"

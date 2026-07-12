@@ -1,0 +1,4 @@
+#!/bin/bash
+# Template: copy to ssh_connect.sh and fill in your credentials
+# Usage: bash ssh_connect.sh "your_command"
+sshpass -p 'YOUR_PASSWORD' ssh -o StrictHostKeyChecking=no YOUR_USER@YOUR_SERVER_IP "$1"

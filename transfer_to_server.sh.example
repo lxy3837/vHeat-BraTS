@@ -1,0 +1,87 @@
+#!/bin/bash
+# Template: copy to transfer_to_server.sh and fill in your credentials
+# Usage:
+#   SSHPASS='yourpass' bash transfer_to_server.sh          # Full transfer (43GB)
+#   SSHPASS='yourpass' bash transfer_to_server.sh --code   # Code + weights only (~4GB)
+
+set -e
+
+REMOTE_USER="YOUR_USER"
+REMOTE_HOST="YOUR_SERVER_IP"
+REMOTE_PORT="22"
+REMOTE_BASE="/home/YOUR_USER"
+LOCAL_DIR="/mnt/e/BIBM2026/HW-ProtoSeg_proposal/vHeat-main"
+LOCAL_BASENAME="vHeat-main"
+
+if [ -z "$SSHPASS" ]; then
+    echo "ERROR: SSHPASS env variable not set"
+    echo "Usage: SSHPASS='yourpass' bash $0 [--code]"
+    exit 1
+fi
+
+SSH_CMD="sshpass -e ssh -o StrictHostKeyChecking=no -p $REMOTE_PORT"
+SCP_CMD="sshpass -e scp -o StrictHostKeyChecking=no -P $REMOTE_PORT"
+
+MODE="all"
+if [ "$1" == "--code" ]; then
+    MODE="code"
+fi
+
+EXCLUDE_OPTS=""
+if [ "$MODE" == "code" ]; then
+    EXCLUDE_OPTS="$EXCLUDE_OPTS --exclude='segmentation/data/brats'"
+    EXCLUDE_OPTS="$EXCLUDE_OPTS --exclude='segmentation/data/brats_2d'"
+    EXCLUDE_OPTS="$EXCLUDE_OPTS --exclude='segmentation/work_dirs'"
+    EXCLUDE_OPTS="$EXCLUDE_OPTS --exclude='segmentation/data/ade20k'"
+fi
+
+echo "============================================"
+echo " vHeat Project Transfer to Remote Server"
+echo "============================================"
+echo " Remote:  $REMOTE_USER@$REMOTE_HOST:$REMOTE_PORT"
+echo " Local:   $LOCAL_DIR"
+echo " Mode:    $MODE"
+if [ "$MODE" == "code" ]; then
+    echo " Exclude: brats raw, brats_2d, work_dirs, ade20k"
+else
+    echo " Include: ALL (43GB, will take a long time)"
+fi
+echo "============================================"
+
+echo "[1/3] Checking Tailscale connection..."
+ping -c 2 "$REMOTE_HOST" > /dev/null 2>&1
+if [ $? -ne 0 ]; then
+    echo "ERROR: Cannot reach $REMOTE_HOST. Check Tailscale connection."
+    exit 1
+fi
+echo "OK: Host is reachable."
+
+echo "[2/3] Creating remote directory..."
+$SSH_CMD "$REMOTE_USER@$REMOTE_HOST" "mkdir -p $REMOTE_BASE"
+echo "OK: Remote directory created."
+
+echo "[3/3] Starting tar+ssh transfer..."
+echo "Size to transfer:"
+du -sh $EXCLUDE_OPTS "$LOCAL_DIR" 2>/dev/null || echo "(calculating...)"
+
+echo ""
+echo "Transferring... (this may take a long time)"
+cd "$LOCAL_DIR/.."
+tar -cf - $EXCLUDE_OPTS "$LOCAL_BASENAME" | \
+    $SSH_CMD "$REMOTE_USER@$REMOTE_HOST" "cd $REMOTE_BASE && tar -xf -"
+
+echo "============================================"
+echo " Transfer completed successfully!"
+echo " Remote: $REMOTE_USER@$REMOTE_HOST:$REMOTE_BASE/$LOCAL_BASENAME"
+echo "============================================"
+
+echo ""
+echo "Verify on remote:"
+echo "  $SSH_CMD $REMOTE_USER@$REMOTE_HOST 'ls -la $REMOTE_BASE/$LOCAL_BASENAME'"
+echo ""
+echo "Run training on remote:"
+echo "  ssh $REMOTE_USER@$REMOTE_HOST"
+echo "  cd $REMOTE_BASE/$LOCAL_BASENAME/segmentation"
+echo "  PYTHONPATH=. python tools/train.py \\"
+echo "    configs/vheat/upernet_vheat_brats_224_tiny.py \\"
+echo "    --work-dir work_dirs/vheat_brats_tiny"
