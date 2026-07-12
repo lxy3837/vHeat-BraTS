@@ -1,0 +1,16 @@
+segmentation/data/brats/
+segmentation/data/brats_2d/
+segmentation/data/ade20k/
+segmentation/work_dirs/
+pretrained/
+__pycache__/
+*.pyc
+*.pyo
+*.pth
+*.egg-info/
+.DS_Store
+.idea/
+.vscode/
+*.tar.gz
+*.zip
+*.nii.gz
