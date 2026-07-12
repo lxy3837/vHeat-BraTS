@@ -1,6 +1,19 @@
 
 <div align="center">
-<h1>vHeat</h1>
+<h1>vHeat-BraTS</h1>
+<h3>vHeat for BraTS Brain Tumor Segmentation</h3>
+</div>
+
+## Disclaimer
+
+This is a **fork/reproduction** of the original vHeat project for research purposes. The core vHeat model code is developed by the original authors. This repository adds configurations and scripts for training vHeat on the BraTS 2021 brain tumor segmentation dataset.
+
+- **Original vHeat Project**: [MzeroMiko/vHeat](https://github.com/MzeroMiko/vHeat)
+- **Original Paper**: [vHeat: Building Vision Models upon Heat Conduction (CVPR 2025)](https://arxiv.org/pdf/2405.16555)
+
+---
+
+<div align="center">
 <h3>vHeat: Building Vision Models upon Heat Conduction</h3>
 <h3>(Accepted by CVPR 2025)</h3>
 
